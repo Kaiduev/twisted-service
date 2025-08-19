@@ -1,0 +1,37 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:16
+    container_name: cfg_db
+    environment:
+      POSTGRES_DB: cfg
+      POSTGRES_USER: cfg
+      POSTGRES_PASSWORD: cfg
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "cfg"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: .
+      dockerfile: ./app/Dockerfile
+    container_name: cfg_app
+    environment:
+      DATABASE_URL: postgresql://cfg:cfg@db:5432/cfg
+      PORT: "8080"
+      LOG_LEVEL: INFO
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    command: ["python", "-m", "src.main"]
+
+volumes:
+  dbdata:
